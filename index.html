@@ -1,0 +1,1834 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Memory Allocation Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* ============= ANIMATED BACKGROUND ============= */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            z-index: -2;
+        }
+
+        .blob {
+            position: fixed;
+            z-index: -1;
+            filter: blur(80px);
+            opacity: 0.15;
+            mix-blend-mode: overlay;
+        }
+
+        .blob-1 {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+            top: 20%;
+            left: 10%;
+            animation: none;
+        }
+
+        .blob-2 {
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%);
+            top: 60%;
+            right: 15%;
+            animation: none;
+        }
+
+        .blob-3 {
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+            bottom: 10%;
+            left: 50%;
+            animation: none;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(30px, -50px); }
+            66% { transform: translate(-20px, 30px); }
+        }
+
+        /* ============= FLOATING BACKGROUND ELEMENTS ============= */
+        .floater {
+            position: fixed;
+            pointer-events: none;
+            mix-blend-mode: overlay;
+            z-index: -1;
+            opacity: 0.1;
+            animation: none !important;
+        }
+
+        .floater-1 {
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, transparent 70%);
+            filter: blur(40px);
+            top: 15%;
+            left: 5%;
+        }
+
+        .floater-2 {
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%);
+            filter: blur(35px);
+            top: 50%;
+            right: 8%;
+        }
+
+        .floater-3 {
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+            filter: blur(50px);
+            bottom: 15%;
+            left: 15%;
+        }
+
+        .floater-4 {
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, transparent 70%);
+            filter: blur(45px);
+            top: 30%;
+            right: 20%;
+        }
+
+        .floater-5 {
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.18) 0%, transparent 70%);
+            filter: blur(38px);
+            bottom: 25%;
+            right: 10%;
+        }
+
+        .floater-6 {
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%);
+            filter: blur(42px);
+            top: 60%;
+            left: 30%;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(40px, -40px) scale(1.1); }
+        }
+
+        @keyframes floatMed {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-30px, 50px) scale(0.95); }
+        }
+
+        @keyframes floatFast {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(50px, 30px) scale(1.05); }
+        }
+
+        /* ============= PARTICLE EFFECT ============= */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            font-size: 6px;
+            animation: particleBurst 0.8s ease-out forwards;
+        }
+
+        .particle::before {
+            content: '●';
+            display: block;
+            color: #22c55e;
+            filter: drop-shadow(0 0 2px #22c55e) drop-shadow(0 0 4px rgba(34, 197, 94, 0.5));
+            text-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+        }
+
+        @keyframes particleBurst {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(0);
+            }
+        }
+
+        /* ============= LANDING PAGE ============= */
+        .landing-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            animation: fadeInSection 1s ease-out;
+            z-index: 1;
+        }
+
+        .landing-section.hidden {
+            display: none;
+        }
+
+        @keyframes fadeInSection {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeOutSection {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+        }
+
+        .landing-content {
+            text-align: center;
+            max-width: 800px;
+            animation: slideUp 1.2s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .landing-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 4em;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+
+        .landing-subtitle {
+            font-size: 1.4em;
+            color: #475569;
+            margin-bottom: 50px;
+            line-height: 1.8;
+            font-weight: 300;
+            animation: no-animation;
+        }
+
+        .cta-button {
+            padding: 18px 50px;
+            font-size: 1.2em;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+            position: relative;
+            overflow: visible;
+            animation: no-animation;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
+        }
+
+        .cta-button:active {
+            transform: translateY(0);
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            margin-top: 80px;
+            width: 100%;
+            max-width: 900px;
+            animation: no-animation;
+        }
+
+        .feature-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 30px 25px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .feature-card:hover {
+            background: #ffffff;
+            border-color: #4f46e5;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.15);
+        }
+
+        .feature-icon {
+            font-size: 3em;
+            margin-bottom: 16px;
+        }
+
+        .feature-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #4f46e5;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .feature-desc {
+            font-size: 0.95em;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        /* ============= SIMULATOR PAGE ============= */
+        .simulator-section {
+            display: none;
+            padding: 40px 20px;
+            min-height: 100vh;
+            animation: fadeInSection 0.8s ease-out;
+            z-index: 1;
+        }
+
+        .simulator-section.active {
+            display: block;
+        }
+
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 40px;
+            padding: 12px 24px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .back-button:hover {
+            background: #e2e8f0;
+            border-color: #4f46e5;
+            color: #4f46e5;
+        }
+
+        .simulator-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .simulator-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .simulator-header h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 3em;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .simulator-header p {
+            color: #64748b;
+            font-size: 1.1em;
+            font-weight: 300;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .card:hover {
+            border-color: #4f46e5;
+            background: #ffffff;
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.12);
+        }
+
+        .card h2 {
+            color: #4f46e5;
+            margin-bottom: 25px;
+            font-size: 1.4em;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #1e293b;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            color: #1e293b;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .input-hint {
+            color: #94a3b8;
+            font-size: 0.85em;
+            margin-top: 6px;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .algo-btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            color: white;
+            border: 2px solid #4f46e5;
+            position: relative;
+            overflow: visible;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .algo-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+            border-color: #6366f1;
+        }
+
+        .algo-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .algo-btn.active {
+            background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+            box-shadow: 0 6px 24px rgba(124, 58, 237, 0.4);
+            border-color: #7c3aed;
+        }
+
+        .reset-btn {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            margin-top: 10px;
+            box-shadow: none;
+        }
+
+        .reset-btn:hover {
+            background: #e2e8f0;
+            border-color: #4f46e5;
+            color: #4f46e5;
+        }
+
+        .algorithms {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .algorithms button {
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .visualization-section {
+            grid-column: 1 / -1;
+        }
+
+        .memory-blocks-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .memory-block-card {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .memory-block-card.active {
+            border-color: #4f46e5;
+            background: #ffffff;
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.2);
+            animation: blockPulse 1.5s ease-in-out;
+        }
+
+        @keyframes blockPulse {
+            0%, 100% {
+                box-shadow:
+                    0 8px 24px rgba(79, 70, 229, 0.15);
+            }
+            50% {
+                box-shadow:
+                    0 12px 32px rgba(79, 70, 229, 0.25);
+            }
+        }
+
+        /* ============= ALGORITHM-SPECIFIC STYLES ============= */
+        /* FIRST FIT: Fast, subtle, quick pulse */
+        .memory-block-card.active.first-fit {
+            animation: firstFitPulse 0.8s ease-in-out !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.2) !important;
+        }
+
+        @keyframes firstFitPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        /* BEST FIT: Careful, precise glow, slower */
+        .memory-block-card.active.best-fit {
+            animation: bestFitPulse 1.8s ease-in-out !important;
+            border-color: #f59e0b !important;
+            box-shadow: 0 12px 32px rgba(245, 158, 11, 0.2) !important;
+        }
+
+        @keyframes bestFitPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.015); }
+        }
+
+        /* WORST FIT: Bold highlight, large motion */
+        .memory-block-card.active.worst-fit {
+            animation: worstFitPulse 1.2s ease-in-out !important;
+            border-color: #a855f7 !important;
+            box-shadow: 0 12px 32px rgba(168, 85, 247, 0.25) !important;
+        }
+
+        @keyframes worstFitPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        /* ============= PROCESS JOURNEY ANIMATION ============= */
+        .journey-container {
+            position: relative;
+            height: 80px;
+            margin-bottom: 20px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .process-journey {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 0.9em;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+            animation: processJourney 2s ease-in-out forwards;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        @keyframes processJourney {
+            0% {
+                left: 20px;
+                opacity: 1;
+                transform: translateY(-50%) scale(1);
+            }
+            100% {
+                left: calc(100% - 65px);
+                opacity: 1;
+                transform: translateY(-50%) scale(1);
+            }
+        }
+
+        .process-journey.allocated {
+            animation: processAllocated 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes processAllocated {
+            0% {
+                transform: translateY(-50%) scale(1);
+                box-shadow: 0 0 20px rgba(34, 197, 94, 0.5), 0 4px 12px rgba(34, 197, 94, 0.3);
+            }
+            50% {
+                transform: translateY(-50%) scale(1.2);
+                box-shadow: 0 0 30px rgba(34, 197, 94, 0.6), 0 4px 12px rgba(34, 197, 94, 0.4);
+            }
+            100% {
+                transform: translateY(-50%) scale(1) rotateZ(360deg);
+                box-shadow: 0 0 0 rgba(34, 197, 94, 0), 0 4px 12px rgba(34, 197, 94, 0);
+                opacity: 0.3;
+            }
+        }
+
+        .process-journey.failed {
+            animation: processFailed 0.8s ease-out forwards;
+        }
+
+        @keyframes processFailed {
+            0% {
+                opacity: 1;
+                transform: translateY(-50%) scale(1);
+                box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50%) scale(0.8);
+                box-shadow: 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        .journey-tracker {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            pointer-events: none;
+        }
+
+        .block-checkpoint {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .checkpoint-marker {
+            width: 3px;
+            height: 30px;
+            background: rgba(34, 197, 94, 0.4);
+            border-radius: 2px;
+        }
+
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .block-title {
+            font-weight: 700;
+            color: #22c55e;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.1em;
+        }
+
+        .block-size {
+            font-size: 0.9em;
+            color: #94a3b8;
+        }
+
+        .block-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: rgba(15, 23, 42, 0.3);
+            border-radius: 8px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: 800;
+            color: #e2e8f0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .stat-value.used {
+            color: #22c55e;
+        }
+
+        .stat-value.free {
+            color: #94a3b8;
+        }
+
+        .progress-bar-container {
+            margin-bottom: 16px;
+        }
+
+        .progress-bar-label {
+            font-size: 0.85em;
+            color: #94a3b8;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .progress-bar {
+            display: flex;
+            height: 24px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        .progress-used {
+            background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+            transition: flex 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75em;
+            font-weight: 700;
+            color: white;
+            box-shadow:
+                inset 0 0 10px rgba(0, 0, 0, 0.2),
+                0 0 15px rgba(34, 197, 94, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-used::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: progressShine 1.5s infinite;
+        }
+
+        @keyframes progressShine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        @keyframes waveFill {
+            0% {
+                background-position: 0% 50%;
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            100% {
+                background-position: 200% 50%;
+                opacity: 1;
+            }
+        }
+
+        .progress-used.wave-fill {
+            background: linear-gradient(90deg, #22c55e 0%, #16a34a 50%, #22c55e 100%);
+            background-size: 200% 100%;
+            animation: waveFill 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .progress-free {
+            background: linear-gradient(90deg, #64748b 0%, #475569 100%);
+            transition: flex 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75em;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .block-contents {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 120px;
+            background: rgba(15, 23, 42, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .process-box {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            color: white;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideInProcess 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow:
+                0 4px 12px rgba(59, 130, 246, 0.3),
+                0 0 8px rgba(59, 130, 246, 0.2);
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+
+        .process-box:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                0 6px 16px rgba(59, 130, 246, 0.4),
+                0 0 12px rgba(59, 130, 246, 0.3);
+        }
+
+        @keyframes slideInProcess {
+            from {
+                opacity: 0;
+                transform: scaleY(0) translateX(-10px);
+                transform-origin: top;
+            }
+            to {
+                opacity: 1;
+                transform: scaleY(1) translateX(0);
+            }
+        }
+
+        .process-box:nth-child(1) { background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%); }
+        .process-box:nth-child(2) { background: linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%); }
+        .process-box:nth-child(3) { background: linear-gradient(135deg, #ec4899 0%, #9d174d 100%); }
+        .process-box:nth-child(4) { background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%); }
+        .process-box:nth-child(5) { background: linear-gradient(135deg, #10b981 0%, #047857 100%); }
+        .process-box:nth-child(n+6) { background: linear-gradient(135deg, #06b6d4 0%, #0369a1 100%); }
+
+        .empty-block {
+            color: #94a3b8;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 120px;
+            font-weight: 500;
+        }
+
+        .allocation-log {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .allocation-log h3 {
+            color: #22c55e;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .log-entry {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background: rgba(15, 23, 42, 0.5);
+            border-left: 3px solid #22c55e;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #cbd5e1;
+            animation: slideInLog 0.3s ease-out;
+        }
+
+        @keyframes slideInLog {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .log-entry.success {
+            border-left-color: #22c55e;
+            color: #22c55e;
+        }
+
+        .log-entry.info {
+            border-left-color: #3b82f6;
+            color: #93c5fd;
+        }
+
+        .unallocated-section {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .unallocated-section h3 {
+            color: #ef4444;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .unallocated-processes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .allocation-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .allocation-table thead {
+            background: rgba(34, 197, 94, 0.15);
+        }
+
+        .allocation-table th {
+            padding: 14px;
+            text-align: left;
+            color: #22c55e;
+            font-weight: 700;
+            border-bottom: 2px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .allocation-table td {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: #cbd5e1;
+        }
+
+        .allocation-table tbody tr:hover {
+            background: rgba(34, 197, 94, 0.08);
+        }
+
+        .allocation-table tbody tr:nth-child(even) {
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        .status-allocated {
+            color: #22c55e;
+            font-weight: 700;
+        }
+
+        .status-not-allocated {
+            color: #ef4444;
+            font-weight: 700;
+        }
+
+        .frag-item {
+            background: rgba(34, 197, 94, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #22c55e;
+            transition: all 0.3s ease;
+        }
+
+        .frag-item:hover {
+            background: rgba(34, 197, 94, 0.15);
+            transform: translateY(-3px);
+        }
+
+        .frag-item h4 {
+            color: #22c55e;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+            font-weight: 700;
+        }
+
+        .frag-value {
+            font-size: 2em;
+            font-weight: 800;
+            color: #84cc16;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .frag-unit {
+            font-size: 0.65em;
+            color: #94a3b8;
+            margin-left: 6px;
+        }
+
+        .unallocated-processes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .unallocated-process {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.3) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            animation: fadeInProcess 0.4s ease-out;
+        }
+
+        @keyframes fadeInProcess {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 40px;
+            color: #94a3b8;
+            font-size: 1.1em;
+            background: rgba(30, 41, 59, 0.3);
+            border: 2px dashed rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 4px solid #ef4444;
+        }
+
+        @media (max-width: 768px) {
+            .landing-title {
+                font-size: 2.2em;
+            }
+
+            .algorithms {
+                flex-direction: column;
+            }
+
+            .algorithms button {
+                max-width: 100%;
+            }
+
+            .memory-blocks-container {
+                grid-template-columns: 1fr;
+            }
+
+            .simulator-header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg"></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <!-- Floating Background Elements -->
+    <div class="floater floater-1"></div>
+    <div class="floater floater-2"></div>
+    <div class="floater floater-3"></div>
+    <div class="floater floater-4"></div>
+    <div class="floater floater-5"></div>
+    <div class="floater floater-6"></div>
+
+    <!-- ============= LANDING PAGE ============= -->
+    <div class="landing-section" id="landingSection">
+        <div class="landing-content">
+            <h1 class="landing-title">Memory Allocation Visualizer</h1>
+            <p class="landing-subtitle">Watch how First Fit, Best Fit, and Worst Fit algorithms allocate memory in real-time</p>
+            <button class="cta-button" onclick="goToSimulator()">Start Visualizing</button>
+
+            <div class="features">
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <div class="feature-title">First Fit</div>
+                    <div class="feature-desc">Allocate to the first block that fits</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <div class="feature-title">Best Fit</div>
+                    <div class="feature-desc">Find the smallest sufficient block</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-title">Worst Fit</div>
+                    <div class="feature-desc">Use the largest available block</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============= SIMULATOR PAGE ============= -->
+    <div class="simulator-section" id="simulatorSection">
+        <div class="simulator-container">
+            <button class="back-button" onclick="goToLanding()">← Back to Home</button>
+
+            <div class="simulator-header">
+                <h1>Memory Allocation Visualizer</h1>
+                <p>Step-by-step visualization of allocation algorithms</p>
+            </div>
+
+            <div class="content">
+                <!-- INPUT SECTION -->
+                <div class="card">
+                    <h2>Configuration</h2>
+
+                    <div class="form-group">
+                        <label for="numBlocks">Memory Blocks</label>
+                        <input type="number" id="numBlocks" min="1" max="10" value="5" placeholder="e.g., 5">
+                        <div class="input-hint">Number of memory blocks (1-10)</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="blockSizes">Block Sizes (KB)</label>
+                        <input type="text" id="blockSizes" value="100, 200, 150, 120, 80" placeholder="e.g., 100, 200, 150">
+                        <div class="input-hint">Comma-separated sizes</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="numProcesses">Number of Processes</label>
+                        <input type="number" id="numProcesses" min="1" max="20" value="4" placeholder="e.g., 4">
+                        <div class="input-hint">Number of processes (1-20)</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="processSizes">Process Sizes (KB)</label>
+                        <input type="text" id="processSizes" value="50, 180, 100, 60" placeholder="e.g., 50, 180, 100">
+                        <div class="input-hint">Comma-separated sizes</div>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="reset-btn" onclick="resetSimulation()">Reset</button>
+                    </div>
+                </div>
+
+                <!-- ALGORITHM BUTTONS -->
+                <div class="card">
+                    <h2>Algorithms</h2>
+                    <p style="color: #94a3b8; margin-bottom: 25px; font-size: 0.95em; line-height: 1.6;">
+                        Choose an algorithm to visualize step-by-step memory allocation.
+                    </p>
+                    <div class="algorithms">
+                        <button class="algo-btn" id="firstFitBtn" onclick="runAlgorithm('firstFit')">
+                            ⚡ First Fit
+                        </button>
+                        <button class="algo-btn" id="bestFitBtn" onclick="runAlgorithm('bestFit')">
+                            🎯 Best Fit
+                        </button>
+                        <button class="algo-btn" id="worstFitBtn" onclick="runAlgorithm('worstFit')">
+                            📊 Worst Fit
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VISUALIZATION SECTION -->
+                <div class="visualization-section" id="visualizationSection" style="display: none;">
+                    <div class="card" style="margin-bottom: 25px;">
+                        <h2>Allocation Progress</h2>
+                        <div class="allocation-log" id="allocationLog"></div>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 25px;">
+                        <h2>Memory Blocks</h2>
+                        <div class="memory-blocks-container" id="memoryBlocksContainer"></div>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 25px;">
+                        <h2>📊 Summary & Fragmentation Analysis</h2>
+                        <div id="summarySection"></div>
+                    </div>
+
+                    <div id="allocationTableContainer" style="display: none;">
+                        <div class="card" style="margin-bottom: 25px;">
+                            <h2>Process Allocation Table</h2>
+                            <table class="allocation-table" id="allocationTable">
+                                <thead>
+                                    <tr>
+                                        <th>Process ID</th>
+                                        <th>Size (KB)</th>
+                                        <th>Allocated Block</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="allocationTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="unallocatedContainer" style="display: none;">
+                        <div class="unallocated-section">
+                            <h3>❌ Failed to Allocate</h3>
+                            <div class="unallocated-processes" id="unallocatedProcesses"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="noResults" class="card no-results" style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; min-height: 250px;">
+                    👈 Select an algorithm to begin visualization
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isAllocating = false;
+        let currentAlgorithm = 'firstFit'; // Track current algorithm
+
+        // ============= SOUND EFFECTS =============
+        function playSuccessSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            } catch (e) {
+                // Silent fail if audio not supported
+            }
+        }
+
+        function playErrorSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = 300;
+                oscillator.type = 'sine';
+
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (e) {
+                // Silent fail if audio not supported
+            }
+        }
+
+        // ============= PARTICLE EFFECT HANDLER =============
+        function createParticleEffect(event) {
+            const button = event.currentTarget;
+            const rect = button.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            const particleCount = 12;
+            const colors = ['#22c55e', '#84cc16', '#16a34a', '#65a30d'];
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+
+                const angle = (i / particleCount) * Math.PI * 2;
+                const velocity = 60 + Math.random() * 40;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+
+                particle.style.setProperty('--tx', tx + 'px');
+                particle.style.setProperty('--ty', ty + 'px');
+                particle.style.left = centerX + 'px';
+                particle.style.top = centerY + 'px';
+                particle.style.color = colors[Math.floor(Math.random() * colors.length)];
+
+                document.body.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 800);
+            }
+        }
+
+        // ============= NAVIGATION =============
+        function goToSimulator() {
+            document.getElementById('landingSection').style.animation = 'fadeOutSection 0.6s ease-out forwards';
+            setTimeout(() => {
+                document.getElementById('landingSection').classList.add('hidden');
+                document.getElementById('simulatorSection').classList.add('active');
+                window.scrollTo(0, 0);
+            }, 600);
+        }
+
+        function goToLanding() {
+            document.getElementById('simulatorSection').style.animation = 'fadeOutSection 0.6s ease-out forwards';
+            setTimeout(() => {
+                document.getElementById('simulatorSection').classList.remove('active');
+                document.getElementById('landingSection').classList.remove('hidden');
+                document.getElementById('simulatorSection').style.animation = '';
+                window.scrollTo(0, 0);
+            }, 600);
+        }
+
+        // ============= UTILITY FUNCTIONS =============
+        function parseInput(input) {
+            return input.split(',').map(x => {
+                const num = parseInt(x.trim());
+                return isNaN(num) ? 0 : num;
+            }).filter(x => x > 0);
+        }
+
+        function validateInputs() {
+            const numBlocks = parseInt(document.getElementById('numBlocks').value);
+            const blockSizesStr = document.getElementById('blockSizes').value;
+            const numProcesses = parseInt(document.getElementById('numProcesses').value);
+            const processSizesStr = document.getElementById('processSizes').value;
+
+            if (!numBlocks || numBlocks < 1) {
+                showError('Number of blocks must be at least 1');
+                return null;
+            }
+
+            const blockSizes = parseInput(blockSizesStr);
+            if (blockSizes.length === 0 || blockSizes.length !== numBlocks) {
+                showError(`Please provide exactly ${numBlocks} block sizes`);
+                return null;
+            }
+
+            if (!numProcesses || numProcesses < 1) {
+                showError('Number of processes must be at least 1');
+                return null;
+            }
+
+            const processSizes = parseInput(processSizesStr);
+            if (processSizes.length === 0 || processSizes.length !== numProcesses) {
+                showError(`Please provide exactly ${numProcesses} process sizes`);
+                return null;
+            }
+
+            return { blockSizes, processSizes };
+        }
+
+        function showError(message) {
+            document.getElementById('visualizationSection').style.display = 'none';
+            document.getElementById('noResults').style.display = 'flex';
+            document.getElementById('noResults').innerHTML = `<div style="color: #ef4444; font-weight: 600;">⚠️ ${message}</div>`;
+        }
+
+        function log(message, type = 'info') {
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.textContent = message;
+            const logContainer = document.getElementById('allocationLog');
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function buildInitialMemoryState(blockSizes) {
+            return blockSizes.map((size, idx) => ({
+                id: idx + 1,
+                totalSize: size,
+                used: 0,
+                free: size,
+                processes: []
+            }));
+        }
+
+        function getHoleSummary(memoryState) {
+            const holes = memoryState.filter(block => block.free > 0);
+            if (holes.length === 0) {
+                return 'No free holes';
+            }
+            return holes.map(block => `B${block.id}:${block.free}KB`).join(' | ');
+        }
+
+        function findTargetHoleIndex(memoryState, processSize, strategy) {
+            const candidates = [];
+            for (let i = 0; i < memoryState.length; i++) {
+                const block = memoryState[i];
+                if (block.free >= processSize) {
+                    candidates.push({ index: i, size: block.free });
+                }
+            }
+
+            if (candidates.length === 0) {
+                return -1;
+            }
+
+            if (strategy === 'first-fit') {
+                return candidates[0].index;
+            }
+
+            if (strategy === 'best-fit') {
+                let best = candidates[0];
+                for (let i = 1; i < candidates.length; i++) {
+                    if (candidates[i].size < best.size) {
+                        best = candidates[i];
+                    }
+                }
+                return best.index;
+            }
+
+            let worst = candidates[0];
+            for (let i = 1; i < candidates.length; i++) {
+                if (candidates[i].size > worst.size) {
+                    worst = candidates[i];
+                }
+            }
+            return worst.index;
+        }
+
+        async function runDynamicAllocation(strategy, processes, blockSizes) {
+            currentAlgorithm = strategy;
+            const memoryState = buildInitialMemoryState(blockSizes);
+            const allocationResults = [];
+
+            log(`Starting ${strategy.replace('-', ' ').toUpperCase()} allocation...`, 'info');
+            updateVisualization(memoryState);
+            log(`Initial free memory: ${getHoleSummary(memoryState)}`, 'info');
+            await sleep(300);
+
+            for (let i = 0; i < processes.length; i++) {
+                const processSize = processes[i];
+                const processId = i + 1;
+
+                log(`Allocating P${processId} (${processSize} KB)...`, 'info');
+                await sleep(350);
+
+                const targetIndex = findTargetHoleIndex(memoryState, processSize, strategy);
+
+                if (targetIndex !== -1) {
+                    const selectedHoleSize = memoryState[targetIndex].free;
+                    const remainingSize = selectedHoleSize - processSize;
+                    const selectedBlock = memoryState[targetIndex];
+
+                    highlightBlock(targetIndex);
+                    await sleep(250);
+
+                    selectedBlock.processes.push({ id: processId, size: processSize });
+                    selectedBlock.used += processSize;
+                    selectedBlock.free = remainingSize;
+
+                    allocationResults.push({
+                        processId,
+                        size: processSize,
+                        allocated: true,
+                        blockNumber: selectedBlock.id,
+                        allocatedBlockSize: processSize
+                    });
+
+                    log(`✓ Allocated P${processId} in Block ${selectedBlock.id} (${remainingSize} KB free)`, 'success');
+                    log(`Updated free memory: ${getHoleSummary(memoryState)}`, 'info');
+                    playSuccessSound();
+                    updateVisualization(memoryState);
+                    await sleep(350);
+                } else {
+                    allocationResults.push({
+                        processId,
+                        size: processSize,
+                        allocated: false,
+                        blockNumber: null,
+                        allocatedBlockSize: 0
+                    });
+                    log(`✗ Failed to allocate P${processId}`, 'error');
+                    log(`Updated free memory: ${getHoleSummary(memoryState)}`, 'info');
+                    playErrorSound();
+                    await sleep(250);
+                }
+
+                clearHighlight();
+            }
+
+            return { memoryState, allocationResults };
+        }
+
+        // ============= ALLOCATION ALGORITHMS =============
+        async function firstFit(blocks, processes, blockSizes) {
+            return runDynamicAllocation('first-fit', processes, blockSizes);
+        }
+
+        async function bestFit(blocks, processes, blockSizes) {
+            return runDynamicAllocation('best-fit', processes, blockSizes);
+        }
+
+        async function worstFit(blocks, processes, blockSizes) {
+            return runDynamicAllocation('worst-fit', processes, blockSizes);
+        }
+
+        function highlightBlock(blockIndex) {
+            const blocks = document.querySelectorAll('.memory-block-card');
+            if (blocks[blockIndex]) {
+                blocks[blockIndex].classList.add('active');
+                blocks[blockIndex].classList.add(currentAlgorithm);
+            }
+        }
+
+        function clearHighlight() {
+            document.querySelectorAll('.memory-block-card').forEach(b => {
+                b.classList.remove('active');
+                b.classList.remove('first-fit');
+                b.classList.remove('best-fit');
+                b.classList.remove('worst-fit');
+            });
+        }
+
+        function updateVisualization(memoryState) {
+            const container = document.getElementById('memoryBlocksContainer');
+            container.innerHTML = '';
+
+            memoryState.forEach((block, idx) => {
+                const blockCard = document.createElement('div');
+                blockCard.className = 'memory-block-card';
+
+                const totalSize = block.totalSize;
+                const allocatedSize = block.used;
+                const freeSpace = block.free;
+                const usedPercent = totalSize > 0 ? (allocatedSize / totalSize) * 100 : 0;
+                const freePercent = 100 - usedPercent;
+
+                const headerHtml = `
+                    <div class="block-header">
+                        <span class="block-title">📦 Block ${idx + 1}</span>
+                        <span class="block-size">${totalSize} KB Total</span>
+                    </div>
+                `;
+
+                const statsHtml = `
+                    <div class="block-stats">
+                        <div class="stat-item">
+                            <div class="stat-label">Total</div>
+                            <div class="stat-value">${totalSize} KB</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Used</div>
+                            <div class="stat-value used">${allocatedSize} KB</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Free</div>
+                            <div class="stat-value free">${freeSpace} KB</div>
+                        </div>
+                    </div>
+                `;
+
+                const progressBarHtml = `
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-label">
+                            <span>Memory Usage</span>
+                            <span>${usedPercent.toFixed(1)}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            ${allocatedSize > 0 ? `<div class="progress-used wave-fill" style="flex: ${usedPercent}" title="Used: ${allocatedSize} KB">${allocatedSize > 20 ? allocatedSize + ' KB' : ''}</div>` : ''}
+                            ${freeSpace > 0 ? `<div class="progress-free" style="flex: ${freePercent}" title="Free: ${freeSpace} KB"></div>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                let contentsHtml = '<div class="block-contents">';
+
+                if (block.processes.length === 0) {
+                    contentsHtml += '<div class="empty-block">Empty - Ready for allocation</div>';
+                } else {
+                    block.processes.forEach(proc => {
+                        contentsHtml += `<div class="process-box">
+                            <span>P${proc.id}</span>
+                            <span>${proc.size} KB</span>
+                        </div>`;
+                    });
+                }
+
+                contentsHtml += '</div>';
+
+                blockCard.innerHTML = headerHtml + statsHtml + progressBarHtml + contentsHtml;
+                container.appendChild(blockCard);
+            });
+        }
+
+        // ============= MAIN FUNCTIONS =============
+        async function runAlgorithm(algo) {
+            if (isAllocating) return;
+
+            const validation = validateInputs();
+            if (!validation) return;
+
+            const { blockSizes, processSizes } = validation;
+            isAllocating = true;
+
+            document.querySelectorAll('.algo-btn').forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(algo + 'Btn').disabled = false;
+            document.getElementById(algo + 'Btn').classList.add('active');
+
+            document.getElementById('allocationLog').innerHTML = '';
+            document.getElementById('visualizationSection').style.display = 'block';
+            document.getElementById('noResults').style.display = 'none';
+            document.getElementById('visualizationSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            let allocationState;
+
+            if (algo === 'firstFit') {
+                allocationState = await firstFit([...blockSizes], [...processSizes], blockSizes);
+            } else if (algo === 'bestFit') {
+                allocationState = await bestFit([...blockSizes], [...processSizes], blockSizes);
+            } else if (algo === 'worstFit') {
+                allocationState = await worstFit([...blockSizes], [...processSizes], blockSizes);
+            }
+
+            const memoryState = allocationState.memoryState;
+            const allocationResults = allocationState.allocationResults;
+
+            const unallocatedProcesses = allocationResults
+                .filter(result => !result.allocated)
+                .map(result => ({ id: result.processId, size: result.size }));
+
+            if (unallocatedProcesses.length > 0) {
+                const unallocContainer = document.getElementById('unallocatedContainer');
+                const unallocDiv = document.getElementById('unallocatedProcesses');
+                unallocDiv.innerHTML = '';
+                unallocatedProcesses.forEach(proc => {
+                    const procDiv = document.createElement('div');
+                    procDiv.className = 'unallocated-process';
+                    procDiv.textContent = `P${proc.id} (${proc.size} KB)`;
+                    unallocDiv.appendChild(procDiv);
+                });
+                unallocContainer.style.display = 'block';
+            } else {
+                document.getElementById('unallocatedContainer').style.display = 'none';
+            }
+
+            // Calculate fragmentation
+            let totalInternal = 0;
+            let totalExternal = 0;
+            let totalUsed = 0;
+            let totalMemory = 0;
+
+            memoryState.forEach(segment => {
+                totalMemory += segment.totalSize;
+                totalUsed += segment.used;
+                totalExternal += segment.free;
+            });
+
+            allocationResults.forEach(result => {
+                if (result.allocated) {
+                    totalInternal += (result.allocatedBlockSize - result.size);
+                }
+            });
+
+            if (unallocatedProcesses.length === 0) {
+                totalExternal = 0;
+            }
+
+            // Create summary
+            const summaryHtml = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px;">
+                    <div class="frag-item">
+                        <h4>💾 Total Memory</h4>
+                        <div class="frag-value">${totalMemory}<span class="frag-unit">KB</span></div>
+                    </div>
+                    <div class="frag-item">
+                        <h4>✅ Total Used</h4>
+                        <div class="frag-value used" style="color: #22c55e;">${totalUsed}<span class="frag-unit">KB</span></div>
+                    </div>
+                    <div class="frag-item">
+                        <h4>📍 Internal Fragmentation</h4>
+                        <div class="frag-value" style="color: #f59e0b;">${totalInternal}<span class="frag-unit">KB</span></div>
+                        <div style="font-size: 0.85em; color: #94a3b8; margin-top: 5px;">Unused space in allocated blocks</div>
+                    </div>
+                    <div class="frag-item">
+                        <h4>⊘ External Fragmentation</h4>
+                        <div class="frag-value" style="color: #ef4444;">${totalExternal}<span class="frag-unit">KB</span></div>
+                        <div style="font-size: 0.85em; color: #94a3b8; margin-top: 5px;">Free space that cannot satisfy requests</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('summarySection').innerHTML = summaryHtml;
+
+            // Build allocation table
+            const tableBody = document.getElementById('allocationTableBody');
+            tableBody.innerHTML = '';
+            allocationResults.forEach(result => {
+                const allocated = result.allocated;
+                const blockId = result.blockNumber;
+
+                const row = document.createElement('tr');
+                const statusClass = allocated ? 'status-allocated' : 'status-not-allocated';
+                const statusText = allocated ? '✓ Allocated' : '✗ Not Allocated';
+                row.innerHTML = `
+                    <td>P${result.processId}</td>
+                    <td>${result.size}</td>
+                    <td>${allocated ? `Block ${blockId}` : 'N/A'}</td>
+                    <td class="${statusClass}">${statusText}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            document.getElementById('allocationTableContainer').style.display = 'block';
+            log('Allocation complete!', 'success');
+
+            document.querySelectorAll('.algo-btn').forEach(btn => btn.disabled = false);
+            isAllocating = false;
+        }
+
+        function resetSimulation() {
+            document.getElementById('numBlocks').value = '5';
+            document.getElementById('blockSizes').value = '100, 200, 150, 120, 80';
+            document.getElementById('numProcesses').value = '4';
+            document.getElementById('processSizes').value = '50, 180, 100, 60';
+
+            document.querySelectorAll('.algo-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('visualizationSection').style.display = 'none';
+            document.getElementById('noResults').style.display = 'flex';
+            document.getElementById('unallocatedContainer').style.display = 'none';
+            document.getElementById('allocationTableContainer').style.display = 'none';
+            document.getElementById('summarySection').innerHTML = '';
+            document.getElementById('allocationLog').innerHTML = '';
+        }
+
+        // ============= INITIALIZE PARTICLE EFFECTS =============
+        function initializeParticleEffects() {
+            const allButtons = document.querySelectorAll('button');
+            allButtons.forEach(button => {
+                button.addEventListener('mouseenter', createParticleEffect);
+            });
+        }
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeParticleEffects);
+        } else {
+            initializeParticleEffects();
+        }
+    </script>
+</body>
+</html>
